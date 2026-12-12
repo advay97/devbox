@@ -15,6 +15,5 @@ Rules:
 Known gaps:
 - gcloud, aws, az, ansible-core and pylint are not pinned.
 - The arm64 image has been built but never run.
-- kind has not been tried inside the container.
 
 To release a change: edit `image/`, build locally with `docker build --progress=plain -t devbox-test image/`, check `/etc/devbox-versions.txt`, then tag `vX.Y.Z` and push the tag.

@@ -35,4 +35,4 @@ One reusable DevOps environment for a hands-on cloud project and the ones after 
 
 ## Not done yet
 
-Running the arm64 image on real arm64 hardware, creating a Kubernetes cluster inside the container, and using the image from a second project. Those come next.
+Running the arm64 image on real arm64 hardware is still not done. A kind cluster inside the container and using the image from a second project have both been tested since and passed: `kind create cluster` worked and the node reported `Ready`, and a second project's dev container opened on this image with its tools working.

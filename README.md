@@ -76,7 +76,8 @@ Fork it, or copy the files into a fresh repo. Then edit `image/install-tools.sh`
 | GitHub Actions build and push of amd64 and arm64 | Passed |
 | Anonymous pull of the published image after `docker logout` | Passed |
 | Running the arm64 image on arm64 hardware | Not tested |
-| Creating a kind cluster inside the container | Not tested yet |
+| Creating a kind cluster inside the container (`kind create cluster`, node `Ready`) | Passed |
+| Using the image from a second project (its dev container opened on this image, tools checked) | Passed |
 
 ## Story and lessons
 
