@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devbox guide</title>
+<meta name="claude:search" content="An interactive guide to devbox, a reusable DevOps dev container image. Browse the installed tools with versions, generate a devcontainer.json for your own project, follow a fork checklist, generate an install block for a new tool, read use cases and the lessons from building it. Also called a dev container explainer or DevOps toolbox guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: a workbench. Left-aligned sections, bordered panels, one teal accent, one orange signal for things to act on. */
+:root{--bg:#eef1f3;--panel:#fff;--ink:#121c26;--muted:#566472;--accent:#0a6c74;--signal:#c8431c;--line:#d3dae0;--code:#0f1a24;--codeink:#dbe7ee;--ok:#1d7a46;--warn:#9a6a00;--fd:"Bricolage Grotesque",system-ui,sans-serif;--fb:"IBM Plex Sans",system-ui,sans-serif;--fm:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e151b;--panel:#16202a;--ink:#e6edf2;--muted:#93a3b1;--accent:#3fc1c9;--signal:#ff8a63;--line:#263544;--code:#0a1117;--ok:#55c987;--warn:#e0b04a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e151b;--panel:#16202a;--ink:#e6edf2;--muted:#93a3b1;--accent:#3fc1c9;--signal:#ff8a63;--line:#263544;--code:#0a1117;--ok:#55c987;--warn:#e0b04a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--fb)}
+h1,h2,h3{font-family:var(--fd);line-height:1.15;text-wrap:balance;margin:0}code,pre,kbd{font-family:var(--fm)}
+a{color:var(--accent)}:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line);background:var(--panel)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.hero{padding:44px 0 28px;display:grid;gap:18px}
+.eyebrow{font:500 13px var(--fm);color:var(--accent);letter-spacing:.04em}
+.hero h1{font-size:clamp(34px,6vw,54px)}
+.hero p{max-width:62ch;margin:0;color:var(--muted);font-size:18px}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.fact{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);font-size:14px}
+.fact b{display:block;font:600 20px var(--fd);color:var(--ink)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:10px 0;position:sticky;top:0;background:var(--panel);z-index:5}
+nav.tabs a{padding:6px 12px;border-radius:6px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:500}
+nav.tabs a:hover{background:var(--bg);color:var(--ink)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="hero">
+      <div class="eyebrow">advay97/devbox · version 0.1.0</div>
+      <h1>A DevOps workstation you can clone, run and rebuild</h1>
+      <p>Devbox is a Docker image with the everyday cloud and Kubernetes tools already installed, packaged so VS Code can open any project inside it. This page shows what is in it, how to use it in your own project, and how to build a copy that suits you.</p>
+      <div class="facts" aria-label="Key facts">
+        <div class="fact"><b id="factTools">0</b>tools listed</div>
+        <div class="fact"><b>2</b>CPU types (amd64, arm64)</div>
+        <div class="fact"><b>0</b>credentials in the repo</div>
+        <div class="fact"><b>MIT</b>license</div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#how">How it works</a><a href="#tools">Tools</a><a href="#generator">Use it in a project</a><a href="#fork">Build your own</a><a href="#uses">What you can do</a><a href="#lessons">Lessons</a><a href="#status">What is tested</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:8px 0 60px}
+section{padding:34px 0 8px;scroll-margin-top:60px}
+section>h2{font-size:28px;margin-bottom:6px}
+.lede{color:var(--muted);max-width:66ch;margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.steps button{flex:1 1 150px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:10px 12px;cursor:pointer;font:500 14px var(--fb)}
+.steps button span{display:block;font:500 12px var(--fm);color:var(--muted)}
+.steps button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.stepbody h3{font-size:20px;margin-bottom:6px}
+.stepbody p{margin:0 0 10px;max-width:70ch}
+</style>
+<main class="wrap">
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="lede">Five steps take you from a text file to a tool environment anyone can pull. Pick a step.</p>
+  <div class="steps" id="stepBtns"></div>
+  <div class="panel stepbody" id="stepBody" aria-live="polite"></div>
+</section>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.controls input[type=search]{flex:1 1 220px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:15px var(--fb)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font:500 13px var(--fb);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{color:#06222a}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tool h3{font-size:18px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ver{font:500 12px var(--fm);color:var(--accent);white-space:nowrap}
+.tool p{margin:0;font-size:14px;color:var(--muted)}
+.tool code{font-size:12.5px;background:var(--code);color:var(--codeink);padding:6px 8px;border-radius:6px;overflow-x:auto;white-space:nowrap}
+.tool .src{font-size:12px;color:var(--muted)}
+.tag{font:500 11px var(--fm);border-radius:4px;padding:1px 6px;border:1px solid var(--line);color:var(--muted)}
+.count{font-size:13px;color:var(--muted);margin:0 0 10px}
+</style>
+<section id="tools">
+  <h2>What is installed</h2>
+  <p class="lede">Versions come from the built 0.1.0 image. Search by name or job, or filter by area.</p>
+  <div class="controls">
+    <label for="q" class="sr" style="position:absolute;left:-9999px">Search tools</label>
+    <input id="q" type="search" placeholder="Try: cluster, scan, aws, terraform">
+    <div class="chips" id="chips" role="group" aria-label="Filter by area"></div>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="grid" id="toolGrid"></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field label,.checks legend{font:600 13px var(--fb);color:var(--muted)}
+.field input[type=text]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px var(--fm);min-width:0;width:100%}
+.checks{border:0;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.checks label{display:flex;gap:8px;align-items:center;font-size:14px}
+pre.out{margin:0;background:var(--code);color:var(--codeink);border-radius:8px;padding:14px;overflow:auto;font-size:13px;line-height:1.5;max-height:420px}
+.outbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font:600 13px var(--fb);cursor:pointer}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#06222a}}
+.btn.ghost{background:transparent;color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+</style>
+<section id="generator">
+  <h2>Use it in your own project</h2>
+  <p class="lede">Set the options and copy the file. Save it as <code>.devcontainer/devcontainer.json</code> in any repo, then run "Reopen in Container" in VS Code.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="field"><label for="gOwner">GitHub username that owns the image</label><input id="gOwner" type="text" value="advay97"></div>
+      <div class="field"><label for="gTag">Image tag (no leading v)</label><input id="gTag" type="text" value="0.1.0"></div>
+      <div class="field"><label for="gName">Project name</label><input id="gName" type="text" value="my-project"></div>
+      <fieldset class="checks"><legend>Features</legend>
+        <label><input type="checkbox" id="gDind" checked> Docker inside the container (needed for kind)</label>
+        <label><input type="checkbox" id="gNode" checked> Node.js</label>
+      </fieldset>
+      <fieldset class="checks"><legend>VS Code extensions</legend>
+        <label><input type="checkbox" class="gExt" value="hashicorp.terraform" checked> Terraform</label>
+        <label><input type="checkbox" class="gExt" value="ms-kubernetes-tools.vscode-kubernetes-tools" checked> Kubernetes</label>
+        <label><input type="checkbox" class="gExt" value="ms-azuretools.vscode-docker" checked> Docker</label>
+        <label><input type="checkbox" class="gExt" value="redhat.vscode-yaml" checked> YAML</label>
+        <label><input type="checkbox" class="gExt" value="github.vscode-github-actions"> GitHub Actions</label>
+        <label><input type="checkbox" class="gExt" value="ms-python.python"> Python</label>
+        <label><input type="checkbox" class="gExt" value="redhat.ansible"> Ansible</label>
+      </fieldset>
+      <div class="field"><label for="gPost">Optional command to run after the container is created</label><input id="gPost" type="text" placeholder="pip install -r requirements.txt"></div>
+    </div>
+    <div>
+      <div class="outbar"><strong>devcontainer.json</strong><button class="btn" data-copy="gOut">Copy</button></div>
+      <pre class="out" id="gOut"></pre>
+      <p class="note">The image holds the tools. Docker and Node come from the two features above, so keep those lines if you need them. If you pull before the package is public, run <code>docker login ghcr.io</code> first.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.check{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}
+.check input{margin-top:5px;width:18px;height:18px;accent-color:var(--accent)}
+.check h3{font:600 16px var(--fb)}
+.check p{margin:2px 0 8px;color:var(--muted);font-size:14px}
+.check pre{margin:0 0 4px;background:var(--code);color:var(--codeink);padding:10px 12px;border-radius:8px;font-size:12.5px;overflow:auto}
+.check.done h3{text-decoration:line-through;color:var(--muted)}
+.progress{height:6px;background:var(--line);border-radius:3px;margin:0 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+</style>
+<section id="fork">
+  <h2>Build your own copy</h2>
+  <p class="lede">Fork the repo, or create a new repo and copy the files in. Keep the license and add a line to the credits file. Tick each step as you go.</p>
+  <div class="panel">
+    <div class="progress"><i id="prog"></i></div>
+    <p class="note" id="progText" style="margin:0 0 6px"></p>
+    <div id="checklist"></div>
+  </div>
+
+  <h3 style="margin:28px 0 6px;font-size:22px">Add a tool to your copy</h3>
+  <p class="lede">Each tool in <code>install-tools.sh</code> follows the same pattern. Fill in the form to get a block you can paste in. In the URL, write <code>{version}</code> and <code>{arch}</code> where those belong. They are filled in at build time with the version you give and amd64 or arm64.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="field"><label for="tName">Command name</label><input id="tName" type="text" value="mytool"></div>
+      <div class="field"><label for="tVer">Version to pin</label><input id="tVer" type="text" value="v1.2.3"></div>
+      <div class="field"><label for="tUrl">Download URL</label><input id="tUrl" type="text" value="https://github.com/example/mytool/releases/download/{version}/mytool_linux_{arch}.tar.gz"></div>
+      <fieldset class="checks"><legend>The download is</legend>
+        <label><input type="radio" name="tKind" value="tgz" checked> a .tar.gz archive holding the program</label>
+        <label><input type="radio" name="tKind" value="bin"> the program itself</label>
+      </fieldset>
+    </div>
+    <div>
+      <div class="outbar"><strong>Block for install-tools.sh</strong><button class="btn" data-copy="tOut">Copy</button></div>
+      <pre class="out" id="tOut"></pre>
+      <p class="note">This is a template. Check the real file names on the tool's release page. If the publisher offers a checksum, verify it the way the kubectl block does. Save the download to a file first and extract after, so a retry starts clean.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.uc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.uc h3{font-size:19px}
+.uc p{margin:0;font-size:14.5px}
+.uc .tl{display:flex;flex-wrap:wrap;gap:5px}
+.uc pre{margin:0;background:var(--code);color:var(--codeink);padding:9px 11px;border-radius:8px;font-size:12.5px;overflow:auto}
+.status{font:500 12px var(--fm)}
+.status.a{color:var(--ok)}.status.b{color:var(--warn)}
+</style>
+<section id="uses">
+  <h2>What you can do with it</h2>
+  <p class="lede">Every tool named below is confirmed to be in the image. The workflows are ideas built on those tools. Most have not been run inside devbox yet, and each card says which.</p>
+  <div class="controls"><div class="chips" id="ucChips" role="group" aria-label="Filter use cases"></div></div>
+  <div class="cards" id="ucCards"></div>
+</section>
+
+<style>
+details.les{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+details.les summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.les summary::after{content:"+";color:var(--accent);font:600 18px var(--fm)}
+details.les[open] summary::after{content:"-"}
+details.les .body{padding:0 16px 14px;color:var(--ink)}
+details.les .body p{margin:0 0 8px;font-size:15px}
+details.les .body pre{margin:0;background:var(--code);color:var(--codeink);padding:9px 11px;border-radius:8px;font-size:12.5px;overflow:auto}
+.lab{font:500 12px var(--fm);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+</style>
+<section id="lessons">
+  <h2>What went wrong, and the fix</h2>
+  <p class="lede">These are the real problems from the first build on Windows with Docker Desktop. Open any one.</p>
+  <div id="lessonList"></div>
+</section>
+
+<style>
+table.st{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+table.st th,table.st td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+table.st th{font:600 13px var(--fb);color:var(--muted);background:var(--bg)}
+table.st tr:last-child td{border-bottom:0}
+.pill{font:600 12px var(--fm);padding:2px 8px;border-radius:999px;border:1px solid}
+.pill.p{color:var(--ok);border-color:var(--ok)}.pill.n{color:var(--warn);border-color:var(--warn)}
+.tw{overflow-x:auto}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:14px}
+</style>
+<section id="status">
+  <h2>What is tested</h2>
+  <p class="lede">A guide is only useful if it is honest about its gaps.</p>
+  <div class="tw"><table class="st">
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Local build on Windows 11 with Docker Desktop (amd64)</td><td><span class="pill p">Passed</span></td></tr>
+      <tr><td>Open in VS Code with Dev Containers, then check user, Docker, Node, kubectl and Terraform</td><td><span class="pill p">Passed</span></td></tr>
+      <tr><td>GitHub Actions build and push of amd64 and arm64</td><td><span class="pill p">Passed</span></td></tr>
+      <tr><td>Anonymous pull of the published image after <code>docker logout</code></td><td><span class="pill p">Passed</span></td></tr>
+      <tr><td>Running the arm64 image on arm64 hardware</td><td><span class="pill n">Not tested</span></td></tr>
+      <tr><td>Creating a kind cluster inside the container</td><td><span class="pill n">Not tested yet</span></td></tr>
+      <tr><td>Using the image from a second project</td><td><span class="pill n">Not tested yet</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+</main>
+
+<footer><div class="wrap">Devbox is MIT licensed. Idea inspired by wheetazlab/ubi-devcontainer, used with the author's permission and written from scratch here. Each tool belongs to its own project and license. Source: github.com/advay97/devbox</div></footer>
+
+<script>
+(function(){
+"use strict";
+/* ---------- data ---------- */
+var TOOLS=[
+{n:"kubectl",c:"Kubernetes",v:"v1.37.4",p:"Talk to a Kubernetes cluster: list, create and debug workloads.",s:"dl.k8s.io, checksum verified",cmd:"kubectl get pods -A"},
+{n:"helm",c:"Kubernetes",v:"v4.3.3",p:"Install packaged applications (charts) onto a cluster.",s:"get.helm.sh",cmd:"helm list -A"},
+{n:"kind",c:"Kubernetes",v:"v0.33.0",p:"Run a throwaway Kubernetes cluster inside Docker on your laptop.",s:"GitHub release",cmd:"kind create cluster --name demo"},
+{n:"k9s",c:"Kubernetes",v:"v0.60.0",p:"A terminal dashboard for watching and managing a cluster.",s:"GitHub release",cmd:"k9s"},
+{n:"argocd",c:"Kubernetes",v:"v3.6.6",p:"Command line for Argo CD, which keeps a cluster in sync with Git.",s:"GitHub release",cmd:"argocd app list"},
+{n:"terraform",c:"Infrastructure",v:"1.17.3",p:"Describe cloud resources in files and create them with one command.",s:"releases.hashicorp.com",cmd:"terraform plan"},
+{n:"terragrunt",c:"Infrastructure",v:"v1.2.4",p:"Keeps Terraform settings DRY across dev and prod folders.",s:"GitHub release",cmd:"terragrunt run-all plan"},
+{n:"ansible-core",c:"Infrastructure",v:"2.21.7",p:"Configure servers and run repeatable automation over SSH.",s:"pipx (current at build time)",cmd:"ansible --version"},
+{n:"gcloud",c:"Clouds",v:"595.0.0",p:"Google Cloud command line.",s:"Google apt repository",cmd:"gcloud auth login --no-launch-browser"},
+{n:"aws",c:"Clouds",v:"2.43.7",p:"AWS command line, version 2.",s:"AWS installer",cmd:"aws sts get-caller-identity"},
+{n:"az",c:"Clouds",v:"2.94.1",p:"Azure command line. Optional: build with INSTALL_AZURE=false to leave it out.",s:"Microsoft install script",cmd:"az login --use-device-code"},
+{n:"trivy",c:"Security",v:"v0.77.0",p:"Scan container images and config files for known vulnerabilities.",s:"GitHub release",cmd:"trivy image python:3.12-slim"},
+{n:"jq",c:"Data",v:"Ubuntu package",p:"Query and reshape JSON.",s:"apt",cmd:"kubectl get pods -o json | jq '.items[].metadata.name'"},
+{n:"yq",c:"Data",v:"v4.54.3",p:"The same for YAML, which most Kubernetes files use.",s:"GitHub release",cmd:"yq '.spec.replicas' deploy.yaml"},
+{n:"python3 + pipx",c:"Languages",v:"3.12.3",p:"Python with isolated tool installs. Pylint 4.2.0 is included.",s:"Ubuntu 24.04, pipx",cmd:"pylint --version"},
+{n:"node",c:"Languages",v:"v26.15.0",p:"Node.js and npm. Added by a dev container feature, not baked into the image.",s:"dev container feature",cmd:"node --version"},
+{n:"docker",c:"Containers",v:"29.10.1",p:"Docker running inside the container, so kind and builds work. Added by a feature.",s:"docker-in-docker feature",cmd:"docker ps"},
+{n:"dig, mtr, nmap",c:"Network",v:"Ubuntu packages",p:"Look up DNS, trace routes and scan ports.",s:"apt",cmd:"dig example.com +short"},
+{n:"tcpdump, socat, traceroute",c:"Network",v:"Ubuntu packages",p:"Capture packets and relay connections. Capturing may need extra container permissions.",s:"apt",cmd:"traceroute example.com"},
+{n:"git, make, gcc, tmux, htop",c:"Basics",v:"Ubuntu packages",p:"The usual workbench: version control, build tools, a terminal multiplexer and a process viewer.",s:"apt",cmd:"tmux new -s work"}
+];
+var USES=[
+{t:"Practice Kubernetes on your laptop",g:"Kubernetes",tools:["kind","kubectl","helm","k9s"],d:"Create a small cluster, deploy something, break it and fix it, then delete the cluster. Nothing leaves your machine.",cmd:"kind create cluster --name demo\nkubectl get nodes",st:"b",sl:"Tools confirmed. Cluster not yet created here."},
+{t:"Rehearse cloud builds with Terraform",g:"Infrastructure",tools:["terraform","terragrunt","gcloud","aws","az"],d:"Write infrastructure as code, run a plan, and apply to a free tier account. Destroy it when you finish.",cmd:"terraform init\nterraform plan",st:"b",sl:"Tools confirmed. Cloud run not yet done."},
+{t:"Try GitOps with Argo CD",g:"Kubernetes",tools:["kind","helm","argocd"],d:"Install Argo CD into a kind cluster and let it deploy an app from a Git repo.",cmd:"helm repo add argo https://argoproj.github.io/argo-helm\nhelm install argocd argo/argo-cd -n argocd --create-namespace",st:"b",sl:"Tools confirmed. Not yet run here."},
+{t:"Scan images and configs for known problems",g:"Security",tools:["trivy"],d:"Check an image or a folder of Terraform and Kubernetes files before it ships. Good first step for a pipeline.",cmd:"trivy image python:3.12-slim\ntrivy config .",st:"b",sl:"Tool confirmed. Scan not yet run here."},
+{t:"Same tools on every machine",g:"Teams",tools:["all"],d:"A new laptop or a new teammate clones the repo, reopens it in the container and has the same versions as everyone else.",cmd:"git clone <your repo>\ncode <your repo>",st:"a",sl:"Done once: build and open in VS Code passed."},
+{t:"Match your laptop to CI",g:"Teams",tools:["all"],d:"Run pipeline jobs inside the same image, so a command that works locally behaves the same in CI.",cmd:"# in a GitHub Actions job\ncontainer: ghcr.io/advay97/devbox:0.1.0",st:"b",sl:"Idea. Not tried yet."},
+{t:"Debug a network problem",g:"Troubleshooting",tools:["dig","mtr","nmap","tcpdump"],d:"Check DNS, trace where packets slow down, and see which ports answer. Packet capture may need extra permissions.",cmd:"dig example.com +short\nmtr -rw example.com",st:"b",sl:"Tools confirmed. Not yet run here."},
+{t:"Script and glue with jq, yq and Ansible",g:"Troubleshooting",tools:["jq","yq","ansible-core"],d:"Pull values out of JSON and YAML, or run the same change across many machines.",cmd:"yq '.spec.replicas' deploy.yaml\nansible --version",st:"b",sl:"Tools confirmed. Not yet run here."},
+{t:"Show your work in an interview",g:"Teams",tools:["all"],d:"A public repo with a working image, a build pipeline and honest notes lets someone reproduce your setup in minutes.",cmd:"docker pull ghcr.io/advay97/devbox:0.1.0",st:"a",sl:"Done: anonymous pull worked."}
+];
+var STEPS=[
+{h:"Write the recipe",f:"image/Dockerfile",p:["The Dockerfile starts from Microsoft's Ubuntu 24.04 dev container image, which already has a non-root user called vscode. It installs a few packages with apt, copies in install-tools.sh and runs it."],c:"FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04\nCOPY install-tools.sh /tmp/install-tools.sh\nRUN bash /tmp/install-tools.sh"},
+{h:"List the tools",f:"image/install-tools.sh",p:["One small block per tool. Each one downloads from the publisher, retries on a stall, installs into /usr/local/bin and writes its version to /etc/devbox-versions.txt. kubectl is also checked against its published checksum."],c:"curl -fsSL -o \"$tmp/kind\" \"https://github.com/.../kind-linux-${ARCH}\"\ninstall -m 0755 \"$tmp/kind\" /usr/local/bin/kind\nnote kind \"$KIND_VERSION\""},
+{h:"Build and test it",f:"your terminal",p:["Build the image, then read the version file back. If every tool shows a version, the recipe works. In Git Bash on Windows, put MSYS_NO_PATHCONV=1 before the run command."],c:"docker build --progress=plain -t devbox-test image/\ndocker run --rm devbox-test cat /etc/devbox-versions.txt"},
+{h:"Tag to publish",f:".github/workflows/build-image.yml",p:["Pushing a tag like v0.1.0 starts GitHub Actions. It builds for amd64 and arm64 and pushes to GitHub Container Registry. The tag loses its v, so the image tag is 0.1.0. The run took about 17 minutes."],c:"git tag v0.1.0\ngit push origin v0.1.0"},
+{h:"Use it anywhere",f:".devcontainer/devcontainer.json",p:["Any project points at the image with one line and adds the Docker and Node features. VS Code pulls the image and opens the project inside it."],c:"{\n  \"image\": \"ghcr.io/advay97/devbox:0.1.0\"\n}"}
+];
+var FORK=[
+{h:"Get the files",p:"Fork the repo on GitHub, or make an empty repo and copy the files in. Then clone it.",c:"git clone https://github.com/<you>/devbox.git\ncd devbox"},
+{h:"Make it yours",p:"Change the name in LICENSE and the links in README.md. Keep CREDITS.md and add a line for anything you copied."},
+{h:"Edit the tool list",p:"Open image/install-tools.sh. Delete blocks you do not need. Add blocks with the form below. Pin each version."},
+{h:"Build it and read the versions",p:"Plain output shows every line, which you need when something fails. tee saves a copy.",c:"docker build --progress=plain -t devbox-test image/ 2>&1 | tee build.log\nMSYS_NO_PATHCONV=1 docker run --rm devbox-test cat /etc/devbox-versions.txt"},
+{h:"Open it as a dev container",p:"In VS Code press F1 and run Dev Containers: Reopen in Container. Run a version command for a few tools."},
+{h:"Publish with a tag",p:"The workflow builds both CPU types and pushes to your own registry. If the push is refused for a workflow file, run gh auth refresh -h github.com -s workflow first.",c:"git tag v0.1.0\ngit push origin v0.1.0"},
+{h:"Prove it is public",p:"Log out, then pull. If it works with no login, anyone can use it.",c:"docker logout ghcr.io\ndocker pull ghcr.io/<you>/devbox:0.1.0"},
+{h:"Use it in a project",p:"Generate the file in the section above and save it as .devcontainer/devcontainer.json."}
+];
+var LESSONS=[
+{h:"Git Bash changed my path and the command failed",p:["Running docker run ... cat /etc/devbox-versions.txt printed No such file, with a path that started C:/Program Files/Git. Git Bash on Windows rewrites arguments that start with a slash."],c:"MSYS_NO_PATHCONV=1 docker run --rm devbox-test cat /etc/devbox-versions.txt\n# or\ndocker run --rm devbox-test cat //etc/devbox-versions.txt"},
+{h:"A download stalled and the build hung",p:["One 53 MB file stopped at about 12 MB and the build failed after 15 minutes with curl error 28. The cause was never found, and a later rebuild worked with no retries needed. The fix was to make every download defensive."],c:"curl --retry 10 --retry-delay 2 --retry-all-errors \\\n     --connect-timeout 20 --speed-limit 51200 --speed-time 15 --max-time 600 ..."},
+{h:"Piping a download into tar made retries messy",p:["When a download failed halfway, tar received a partial file and printed gzip errors that hid the real cause. Saving to a file first means a retry starts clean."],c:"curl -fsSL -o \"$tmp/dl.tgz\" \"$URL\" && tar -xzf \"$tmp/dl.tgz\" -C \"$tmp\" tool"},
+{h:"Docker's short output hid the error",p:["The default build view collapses lines. Use plain progress and keep a copy."],c:"docker build --progress=plain -t devbox-test image/ 2>&1 | tee build.log"},
+{h:"The push was rejected for a workflow file",p:["GitHub refuses to let a token create or update files under .github/workflows unless it has the workflow scope."],c:"gh auth refresh -h github.com -s workflow"},
+{h:"The image tag was missing its v",p:["Pulling :v0.1.0 said not found. The tagging step strips the v, so the image is :0.1.0. A not found error is different from denied: the registry answered, the tag just was not there."],c:"docker pull ghcr.io/advay97/devbox:0.1.0"},
+{h:"WSL said WSL1 was not supported",p:["wsl --status printed a scary line even though WSL 2 worked. wsl --version showed it was fine."],c:"wsl --version"}
+];
+
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function copy(text,btn){
+  var done=function(){var o=btn.textContent;btn.textContent="Copied";setTimeout(function(){btn.textContent=o},1400)};
+  var fallback=function(){try{var t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();var ok=document.execCommand("copy");document.body.removeChild(t);if(ok){done()}else{btn.textContent="Select and copy by hand"}}catch(e){btn.textContent="Select and copy by hand"}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback)}else{fallback()}}catch(e){fallback()}
+}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;var src=b.getAttribute("data-copy");var node=$(src);copy(node?node.textContent:src,b)});
+
+/* ---------- facts ---------- */
+$("factTools").textContent=TOOLS.length;
+
+/* ---------- stepper ---------- */
+var sb=$("stepBtns"),sbody=$("stepBody");
+function showStep(i){
+  Array.prototype.forEach.call(sb.children,function(b,j){b.setAttribute("aria-pressed",j===i?"true":"false")});
+  var s=STEPS[i];sbody.innerHTML="";
+  sbody.appendChild(el("h3",null,(i+1)+". "+s.h));
+  sbody.appendChild(el("p","lab",s.f));
+  s.p.forEach(function(t){sbody.appendChild(el("p",null,t))});
+  var pre=el("pre","out",s.c);sbody.appendChild(pre);
+}
+STEPS.forEach(function(s,i){var b=el("button");b.type="button";b.setAttribute("aria-pressed","false");b.appendChild(el("span",null,"Step "+(i+1)));b.appendChild(document.createTextNode(s.h));b.addEventListener("click",function(){showStep(i)});sb.appendChild(b)});
+showStep(0);
+
+/* ---------- tool explorer ---------- */
+var cats=["All"];TOOLS.forEach(function(t){if(cats.indexOf(t.c)<0)cats.push(t.c)});
+var curCat="All",chips=$("chips");
+function renderTools(){
+  var q=$("q").value.trim().toLowerCase(),g=$("toolGrid");g.innerHTML="";var n=0;
+  TOOLS.forEach(function(t){
+    if(curCat!=="All"&&t.c!==curCat)return;
+    var hay=(t.n+" "+t.c+" "+t.p+" "+t.cmd).toLowerCase();
+    if(q&&hay.indexOf(q)<0)return;
+    n++;
+    var card=el("div","tool"),h=el("h3");h.appendChild(el("span",null,t.n));h.appendChild(el("span","ver",t.v));card.appendChild(h);
+    card.appendChild(el("p",null,t.p));card.appendChild(el("code",null,t.cmd));card.appendChild(el("div","src",t.c+" · "+t.s));g.appendChild(card);
+  });
+  $("count").textContent=n+(n===1?" tool shown":" tools shown");
+  if(!n){g.appendChild(el("p",null,"Nothing matches. Clear the search or pick All."))}
+}
+cats.forEach(function(c){var b=el("button","chip",c);b.type="button";b.setAttribute("aria-pressed",c===curCat?"true":"false");b.addEventListener("click",function(){curCat=c;Array.prototype.forEach.call(chips.children,function(x){x.setAttribute("aria-pressed",x.textContent===c?"true":"false")});renderTools()});chips.appendChild(b)});
+$("q").addEventListener("input",renderTools);renderTools();
+
+/* ---------- devcontainer generator ---------- */
+function gen(){
+  var owner=$("gOwner").value.trim()||"your-username",tag=$("gTag").value.trim()||"latest",name=$("gName").value.trim()||"my-project";
+  var o={name:name,image:"ghcr.io/"+owner+"/devbox:"+tag};
+  var f={};if($("gDind").checked)f["ghcr.io/devcontainers/features/docker-in-docker:2"]={};if($("gNode").checked)f["ghcr.io/devcontainers/features/node:1"]={};
+  if(Object.keys(f).length)o.features=f;
+  o.remoteUser="vscode";
+  var post=$("gPost").value.trim();if(post)o.postCreateCommand=post;
+  var ex=[];Array.prototype.forEach.call(document.querySelectorAll(".gExt:checked"),function(c){ex.push(c.value)});
+  if(ex.length)o.customizations={vscode:{extensions:ex}};
+  $("gOut").textContent=JSON.stringify(o,null,2);
+}
+["gOwner","gTag","gName","gDind","gNode","gPost"].forEach(function(id){$(id).addEventListener("input",gen);$(id).addEventListener("change",gen)});
+Array.prototype.forEach.call(document.querySelectorAll(".gExt"),function(c){c.addEventListener("change",gen)});
+gen();
+
+/* ---------- checklist ---------- */
+var cl=$("checklist");
+function updProg(){
+  var all=cl.querySelectorAll("input[type=checkbox]"),on=cl.querySelectorAll("input:checked").length;
+  $("prog").style.width=(all.length?on/all.length*100:0)+"%";
+  $("progText").textContent=on+" of "+all.length+" steps done";
+}
+FORK.forEach(function(s,i){
+  var row=el("div","check"),cb=document.createElement("input");cb.type="checkbox";cb.id="fk"+i;cb.setAttribute("aria-label","Mark done: "+s.h);
+  var box=el("div");box.appendChild(el("h3",null,(i+1)+". "+s.h));box.appendChild(el("p",null,s.p));
+  if(s.c){var pre=el("pre",null,s.c);box.appendChild(pre)}
+  cb.addEventListener("change",function(){row.classList.toggle("done",cb.checked);updProg()});
+  row.appendChild(cb);row.appendChild(box);cl.appendChild(row);
+});
+updProg();
+
+/* ---------- add-a-tool generator ---------- */
+function toolGen(){
+  var name=($("tName").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"")||"mytool"),ver=$("tVer").value.trim()||"v1.0.0";
+  var VAR=name.toUpperCase().replace(/[^A-Z0-9]/g,"_")+"_VERSION";
+  var url=$("tUrl").value.trim().replace(/\{version\}/g,"${"+VAR+"}").replace(/\{arch\}/g,"${ARCH}");
+  var kind=document.querySelector("input[name=tKind]:checked").value,L=[];
+  L.push("# "+name);
+  L.push(VAR+"=\"${"+VAR+":-"+ver+"}\"");
+  if(kind==="tgz"){
+    L.push("curl -fsSL -o \"$tmp/"+name+".tgz\" \""+url+"\"");
+    L.push("tar -xzf \"$tmp/"+name+".tgz\" -C \"$tmp\" "+name);
+  }else{
+    L.push("curl -fsSL -o \"$tmp/"+name+"\" \""+url+"\"");
+  }
+  L.push("install -m 0755 \"$tmp/"+name+"\" /usr/local/bin/"+name+"; note "+name+" \"$"+VAR+"\"");
+  $("tOut").textContent=L.join("\n");
+}
+["tName","tVer","tUrl"].forEach(function(id){$(id).addEventListener("input",toolGen)});
+Array.prototype.forEach.call(document.querySelectorAll("input[name=tKind]"),function(r){r.addEventListener("change",toolGen)});
+toolGen();
+
+/* ---------- use cases ---------- */
+var ucCats=["All"];USES.forEach(function(u){if(ucCats.indexOf(u.g)<0)ucCats.push(u.g)});
+var curUc="All",uch=$("ucChips");
+function renderUc(){
+  var box=$("ucCards");box.innerHTML="";
+  USES.forEach(function(u){
+    if(curUc!=="All"&&u.g!==curUc)return;
+    var c=el("div","uc");c.appendChild(el("h3",null,u.t));c.appendChild(el("p",null,u.d));
+    var tl=el("div","tl");u.tools.forEach(function(t){tl.appendChild(el("span","tag",t))});c.appendChild(tl);
+    c.appendChild(el("pre",null,u.cmd));c.appendChild(el("div","status "+u.st,u.sl));box.appendChild(c);
+  });
+}
+ucCats.forEach(function(c){var b=el("button","chip",c);b.type="button";b.setAttribute("aria-pressed",c===curUc?"true":"false");b.addEventListener("click",function(){curUc=c;Array.prototype.forEach.call(uch.children,function(x){x.setAttribute("aria-pressed",x.textContent===c?"true":"false")});renderUc()});uch.appendChild(b)});
+renderUc();
+
+/* ---------- lessons ---------- */
+var ll=$("lessonList");
+LESSONS.forEach(function(s,i){
+  var d=document.createElement("details");d.className="les";if(i===0)d.open=true;
+  d.appendChild(el("summary",null,s.h));
+  var b=el("div","body");s.p.forEach(function(t){b.appendChild(el("p",null,t))});b.appendChild(el("pre",null,s.c));d.appendChild(b);ll.appendChild(d);
+});
+})();
+</script>
+</body>
+</html>
