@@ -3,12 +3,13 @@
 # Versions: leave a *_VERSION empty to use the latest at build time, or pin it (recommended once a build works).
 # The final versions are written to /etc/devbox-versions.txt so every build records what it contains.
 set -euo pipefail
+curl() { printf ">> %s\n" "${@: -1}" >&2; command curl --retry 10 --retry-delay 2 --retry-all-errors --connect-timeout 20 --speed-limit 51200 --speed-time 15 --max-time 600 "$@"; }
 
 ARCH="${TARGETARCH:-$(dpkg --print-architecture)}"      # amd64 or arm64
 case "$ARCH" in amd64) ALT=x86_64;; arm64) ALT=aarch64;; *) echo "unsupported arch $ARCH"; exit 1;; esac
 
-: "${KUBECTL_VERSION:=}" "${HELM_VERSION:=}" "${KIND_VERSION:=}" "${TERRAFORM_VERSION:=}"
-: "${TERRAGRUNT_VERSION:=}" "${ARGOCD_VERSION:=}" "${K9S_VERSION:=}" "${TRIVY_VERSION:=}" "${YQ_VERSION:=}"
+: "${KUBECTL_VERSION:=v1.37.4}" "${HELM_VERSION:=v4.3.3}" "${KIND_VERSION:=v0.33.0}" "${TERRAFORM_VERSION:=1.17.3}"
+: "${TERRAGRUNT_VERSION:=v1.2.4}" "${ARGOCD_VERSION:=v3.6.6}" "${K9S_VERSION:=v0.60.0}" "${TRIVY_VERSION:=v0.77.0}" "${YQ_VERSION:=v4.54.3}"
 
 # newest tag of a GitHub project, without using the rate-limited API
 gh_latest() { curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest" | sed 's#.*/##'; }
@@ -25,7 +26,7 @@ install -m 0755 "$tmp/kubectl" /usr/local/bin/kubectl; note kubectl "$KUBECTL_VE
 
 # helm
 HELM_VERSION="${HELM_VERSION:-$(curl -fsSL https://get.helm.sh/helm-latest-version)}"
-curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" | tar -xz -C "$tmp"
+curl -fsSL -o "$tmp/dl.tgz" "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" && tar -xzf "$tmp/dl.tgz" -C "$tmp"
 install -m 0755 "$tmp/linux-${ARCH}/helm" /usr/local/bin/helm; note helm "$HELM_VERSION"
 
 # kind
@@ -50,13 +51,13 @@ install -m 0755 "$tmp/argocd" /usr/local/bin/argocd; note argocd "$ARGOCD_VERSIO
 
 # k9s
 K9S_VERSION="${K9S_VERSION:-$(gh_latest derailed/k9s)}"
-curl -fsSL "https://github.com/derailed/k9s/releases/download/${K9S_VERSION}/k9s_Linux_${ARCH}.tar.gz" | tar -xz -C "$tmp" k9s
+curl -fsSL -o "$tmp/dl.tgz" "https://github.com/derailed/k9s/releases/download/${K9S_VERSION}/k9s_Linux_${ARCH}.tar.gz" && tar -xzf "$tmp/dl.tgz" -C "$tmp" k9s
 install -m 0755 "$tmp/k9s" /usr/local/bin/k9s; note k9s "$K9S_VERSION"
 
 # trivy (its release files name the architectures differently)
 TRIVY_VERSION="${TRIVY_VERSION:-$(gh_latest aquasecurity/trivy)}"
 case "$ARCH" in amd64) TARCH=64bit;; arm64) TARCH=ARM64;; esac
-curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}/trivy_${TRIVY_VERSION#v}_Linux-${TARCH}.tar.gz" | tar -xz -C "$tmp" trivy
+curl -fsSL -o "$tmp/dl.tgz" "https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}/trivy_${TRIVY_VERSION#v}_Linux-${TARCH}.tar.gz" && tar -xzf "$tmp/dl.tgz" -C "$tmp" trivy
 install -m 0755 "$tmp/trivy" /usr/local/bin/trivy; note trivy "$TRIVY_VERSION"
 
 # yq (mikefarah)
