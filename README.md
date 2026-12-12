@@ -6,7 +6,7 @@
 
 A DevOps workstation packaged as a dev container. Open the repo in VS Code, click "Reopen in Container", and kubectl, Terraform, three cloud CLIs, a Kubernetes-in-Docker tool and a vulnerability scanner are already installed at known versions. The same image is published to GitHub Container Registry, so any other project can use it with a ten line file.
 
-**Interactive guide:** open [`docs/index.html`](docs/index.html) in a browser. It has a searchable tool list, a generator for your own project's `devcontainer.json`, a fork checklist and the lessons from building this.
+**Live interactive guide: https://advay97.github.io/devbox/** (source: [`docs/index.html`](docs/index.html)). It has a searchable tool list, a generator for your own project's `devcontainer.json`, a fork checklist and the lessons from building this.
 
 ## Why it exists
 
